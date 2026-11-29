@@ -1,56 +1,57 @@
 ==========================================================
   QR GENERATOR
-  Генератор QR-кодов: ссылки, Wi-Fi, визитки
-  Автор: MaksimFurryBoy · лицензия MIT
+  QR codes for links, Wi-Fi networks and contact cards
+  Author: MaksimFurryBoy · MIT license 
 ==========================================================
+(Honestly, my first repository is on GitHub. It's complete crap, but I'm happy and want to show people my crap creation.)
 
-ЧТО ЭТО
+WHAT IT IS
+----------
+A quick tool for creating QR codes. Three modes:
+
+  - Link    — classic QR from any URL or text
+  - Wi-Fi   — a phone joins your network by scanning, no password typing
+  - Card    — a phone offers to save the contact after scanning
+
+INSTALL
 -------
-Программа для быстрого создания QR-кодов. Три режима:
+Windows:  run app\QRGenerator.exe (or unpack an archive
+          from the Releases section)
+Android:  install QRGenerator-Android.apk (Android 7.0+)
+Browser:  open index.html — works on any system
 
-  - Ссылка    — классический QR из адреса или любого текста
-  - Wi-Fi     — телефон при сканировании сам подключается к сети
-  - Визитка   — при сканировании телефон предложит сохранить контакт
+No internet connection required in any variant.
 
-УСТАНОВКА
----------
-Windows:  запусти app\QRGenerator.exe (или распакуй архив
-          из раздела Releases)
-Android:  установи QRGenerator-Android.apk (Android 7.0+)
-Браузер:  открой index.html — версия для любой системы
+HOW TO USE
+----------
+1. Pick a tab and enter the data.
+2. The QR code redraws as you type.
+3. In "Appearance": code color, background color, image size
+   and error correction level L/M/Q/H (M is a good default).
+4. Buttons: "Save PNG", "SVG" (for print), "Copy".
 
-Интернет не требуется ни в одном варианте.
-
-КАК ПОЛЬЗОВАТЬСЯ
-----------------
-1. Выбери вкладку и введи данные.
-2. QR перерисовывается по мере ввода.
-3. В «Оформлении» — цвет кода, цвет фона, размер картинки
-   и уровень коррекции L/M/Q/H (M — золотая середина).
-4. Кнопки: «Скачать PNG», «SVG» (для печати), «Копировать».
-
-ВОПРОСЫ
+FAQ
 -------
-QR не читается?            Проверь контраст: код заметно темнее
-                           фона. Уровень коррекции M или Q, печать
-                           от 2x2 см.
-Какой максимальный текст?  От 1000 до 4000 символов в зависимости
-                           от уровня коррекции. Если не влезло —
-                           программа сообщит.
-Как сохранить на Android?  Кнопки PNG/SVG кладут файл в «Загрузки».
-Как изменить интерфейс?    Весь код — в index.html, открывай
-                           в редакторе и правь.
+QR won't scan?          Check contrast: the code must be clearly
+                        darker than the background. Use level M or Q,
+                        print from 2x2 cm.
+Maximum text length?    Roughly 1,000 to 4,000 characters depending
+                        on the correction level. If it does not fit,
+                        the app will tell you.
+Saving on Android?      The PNG/SVG buttons store files into Downloads.
+Changing the UI?        All the code lives in index.html — open it
+                        in an editor and edit.
 
-СТРУКТУРА
+STRUCTURE
 ---------
-index.html              — приложение (интерфейс и логика)
-lib/qrcode.min.js       — движок QR-кодов, (c) Kazuhiko Arase, MIT
-app/                    — версия для Windows (exe + ресурсы)
-QRGenerator-Android.apk — версия для Android
-SOURCECODE.txt          — весь исходный код одним файлом
+index.html              — the app itself (interface and logic)
+lib/qrcode.min.js       — QR engine, (c) Kazuhiko Arase, MIT
+app/                    — Windows build (exe + resources)
+QRGenerator-Android.apk — Android build
+SOURCECODE.txt          — the full source code in one file
 
-ЛИЦЕНЗИЯ
---------
-MIT: используй, меняй, распространяй свободно — в том числе
-в коммерческих проектах. Текст — в файле LICENSE.
-Автор — MaksimFurryBoy.
+LICENSE
+-------
+MIT: use, modify and share freely — including commercial projects.
+Full text in the LICENSE file.
+Author: MaksimFurryBoy.
