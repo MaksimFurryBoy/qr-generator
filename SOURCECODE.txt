@@ -1,0 +1,606 @@
+------------------------------------------------------------
+  ============================================================
+  QR GENERATOR — ПОЛНЫЙ ИСХОДНЫЙ КОД
+  Версия 1.1.0 · автор: MaksimFurryBoy · лицензия MIT
+============================================================
+
+  Состав:
+  index.html             — всё приложение (браузер / Windows / Android)
+  AndroidManifest.xml    — манифест APK (имя пакета обезличено)
+  MainActivity.java      — WebView-обёртка для Android
+  neutralino.config.json — настройки окна для Windows-exe
+
+------------------------------------------------------------
+
+
+------------------------------------------------------------
+  ФАЙЛ 1: index.html
+------------------------------------------------------------
+<!DOCTYPE html>
+<!-- QR Generator · лицензия MIT · правь код свободно -->
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f7f9">
+<meta name="description" content="Генератор QR-кодов: ссылки, Wi-Fi, визитки. Работает без интернета, данные никуда не отправляются.">
+<title>QR Generator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%234f46e5'/%3E%3Cpath fill='%23fff' d='M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM10 10h1v1h-1zM12 10h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1z'/%3E%3C/svg%3E">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,'Segoe UI',Roboto,Inter,sans-serif; background:#f6f7f9; color:#111;
+         min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { background:#fff; width:460px; max-width:100%; border-radius:20px;
+          box-shadow:0 10px 40px rgba(0,0,0,.08); padding:30px; }
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  .logo { font-weight:700; font-size:18px; letter-spacing:-.02em; }
+  .logo b { color:#4f46e5; }
+  .logo svg { vertical-align:-3px; margin-right:5px; }
+  .tabs { display:flex; background:#f3f4f6; border-radius:12px; padding:4px; margin-top:22px; }
+  .tabs button { flex:1; padding:9px 0; border:none; background:transparent; border-radius:9px;
+                 font:inherit; font-size:13px; font-weight:600; color:#6b7280; cursor:pointer; }
+  .tabs button.on { background:#fff; color:#111; box-shadow:0 2px 8px rgba(0,0,0,.10); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .label { font-size:11px; font-weight:600; color:#666; margin:18px 0 8px; text-transform:uppercase; letter-spacing:.08em; }
+  textarea, input[type=text] { width:100%; border:1.5px solid #e5e7eb; border-radius:12px; background:#fafafa;
+         padding:12px 14px; font:inherit; font-size:14px; outline:none; color:#111;
+         transition:border-color .15s, background .15s; }
+  textarea { height:88px; resize:none; }
+  textarea:focus, input[type=text]:focus { border-color:#4f46e5; background:#fff; }
+  textarea::placeholder, input::placeholder { color:#9ca3af; }
+  textarea:disabled { color:#9ca3af; background:#f3f4f6; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  select { width:100%; border:1.5px solid #e5e7eb; border-radius:12px; background:#fafafa; padding:11px 12px;
+           font:inherit; font-size:14px; outline:none; color:#111; }
+  .check { display:flex; align-items:center; gap:8px; font-size:13px; color:#374151; margin:0 0 14px; cursor:pointer; }
+  .check input { width:16px; height:16px; accent-color:#4f46e5; cursor:pointer; }
+  .opts { display:flex; gap:10px; flex-wrap:wrap; }
+  .opt { display:flex; align-items:center; gap:8px; border:1.5px solid #e5e7eb; border-radius:12px;
+         padding:9px 12px; font-size:13px; background:#fafafa; color:#374151; }
+  .opt select { border:none; background:transparent; padding:0; font-size:13px; width:auto;
+                flex:1; color:#111; outline:none; cursor:pointer; }
+  input[type=color] { appearance:none; -webkit-appearance:none; width:20px; height:20px; border:none;
+                      background:transparent; padding:0; cursor:pointer; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding:0; }
+  input[type=color]::-webkit-color-swatch { border:1px solid rgba(0,0,0,.15); border-radius:6px; }
+  input[type=color]::-moz-color-swatch { border:1px solid rgba(0,0,0,.15); border-radius:6px; }
+  .preview { position:relative; margin:22px auto 0; width:280px; height:280px; border:1.5px solid #e5e7eb;
+             border-radius:16px; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .preview canvas { width:240px; height:240px; border-radius:8px; animation:pop .18s ease; }
+  .preview.empty canvas { display:none; }
+  #ph { display:none; position:absolute; font-size:13px; color:#9ca3af; text-align:center;
+        padding:0 30px; line-height:1.55; pointer-events:none; }
+  .preview.empty #ph { display:block; }
+  @keyframes pop { from { opacity:0; transform:scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { .preview canvas { animation:none; } }
+  .note { min-height:18px; font-size:12px; color:#9ca3af; text-align:center; margin-top:10px; }
+  .note.err { color:#b91c1c; }
+  .actions { display:flex; gap:10px; margin-top:14px; }
+  .actions button { flex:1; padding:13px 0; border:none; border-radius:12px; font:inherit;
+                    font-size:14px; font-weight:600; cursor:pointer; transition:background .15s; }
+  .primary { background:#4f46e5; color:#fff; }
+  .primary:hover { background:#4338ca; }
+  .ghost { background:#f3f4f6; color:#111; }
+  .ghost:hover { background:#e9eaee; }
+  #toast { position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px); background:#111; color:#fff;
+           font-size:13px; padding:10px 18px; border-radius:10px; opacity:0; pointer-events:none;
+           transition:opacity .25s, transform .25s; max-width:90vw; }
+  #toast.show { opacity:1; transform:translate(-50%,0); }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="top">
+      <div class="logo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#4f46e5"/><path fill="#fff" d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM10 10h1v1h-1zM12 10h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1z"/></svg>QR <b>Generator</b></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab on" role="tab" aria-selected="true" data-tab="link" aria-controls="panel-link">Ссылка</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="wifi" aria-controls="panel-wifi">Wi-Fi</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="card" aria-controls="panel-card">Визитка</button>
+    </div>
+
+    <div id="panel-link" role="tabpanel">
+      <div class="label">Ссылка или текст</div>
+      <textarea id="link" placeholder="https://example.com" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    </div>
+
+    <div id="panel-wifi" class="hidden" role="tabpanel">
+      <div class="label">Имя сети (SSID)</div>
+      <input type="text" id="w-ssid" placeholder="Home_WiFi" spellcheck="false" autocapitalize="off" autocorrect="off">
+      <div class="label">Пароль</div>
+      <input type="text" id="w-pass" placeholder="Пароль от сети" spellcheck="false" autocapitalize="off" autocorrect="off">
+      <div class="grid2" style="margin-top:18px">
+        <div>
+          <div class="label">Защита</div>
+          <select id="w-sec">
+            <option value="WPA">WPA / WPA2</option>
+            <option value="WEP">WEP</option>
+            <option value="nopass">Без пароля</option>
+          </select>
+        </div>
+        <div style="align-self:end">
+          <label class="check"><input type="checkbox" id="w-hidden"> Скрытая сеть</label>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-card" class="hidden" role="tabpanel">
+      <div class="label">Имя и фамилия</div>
+      <input type="text" id="v-name" placeholder="Иван Петров">
+      <div class="grid2" style="margin-top:18px">
+        <div>
+          <div class="label">Телефон</div>
+          <input type="text" id="v-tel" placeholder="+7 900 000-00-00">
+        </div>
+        <div>
+          <div class="label">Email</div>
+          <input type="text" id="v-email" placeholder="name@example.com">
+        </div>
+      </div>
+      <div class="label">Организация</div>
+      <input type="text" id="v-org" placeholder="ООО «Пример»">
+    </div>
+
+    <div class="label">Оформление</div>
+    <div class="opts">
+      <div class="opt"><input type="color" id="fg" value="#111111" aria-label="Цвет кода"><span>Цвет</span></div>
+      <div class="opt"><input type="color" id="bg" value="#ffffff" aria-label="Цвет фона"><span>Фон</span></div>
+      <div class="opt"><span>Размер</span>
+        <select id="size" title="Размер сохраняемой картинки в пикселях">
+          <option value="512">512 px</option>
+          <option value="1024" selected>1024 px</option>
+          <option value="2048">2048 px</option>
+        </select>
+      </div>
+      <div class="opt"><span>QR</span>
+        <select id="ec" title="Коррекция ошибок: чем выше, тем плотнее код, но лучше читается при повреждении">
+          <option value="L">L</option>
+          <option value="M" selected>M</option>
+          <option value="Q">Q</option>
+          <option value="H">H</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="preview empty" id="preview">
+      <div id="ph">Здесь появится QR-код</div>
+      <canvas id="qr" width="1024" height="1024"></canvas>
+    </div>
+    <div class="note" id="note" aria-live="polite"></div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="btn-png">Скачать PNG</button>
+      <button type="button" class="ghost" id="btn-svg">SVG</button>
+      <button type="button" class="ghost" id="btn-copy">Копировать</button>
+    </div>
+  </main>
+
+  <div id="toast" aria-live="polite"></div>
+
+  <script src="lib/qrcode.min.js"></script>
+  <script>
+  (function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+
+  // библиотека не доехала — сообщаем понятно и не падаем молча
+  if (typeof qrcode === 'undefined') {
+    $('preview').classList.add('empty');
+    $('ph').textContent = 'Не найден файл lib/qrcode.min.js — положи его рядом с index.html';
+    $('note').textContent = 'Библиотека QR не загрузилась';
+    $('note').classList.add('err');
+    document.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    return;
+  }
+
+  // кириллица и прочий юникод: включаем байтовое кодирование UTF-8
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+  const canvas = $('qr');
+  const ctx = canvas.getContext('2d');
+  const note = $('note');
+  const toast = $('toast');
+
+  const EMPTY_HINTS = {
+    link: 'Введи ссылку или любой текст',
+    wifi: 'Укажи имя сети и пароль',
+    card: 'Заполни хотя бы одно поле визитки'
+  };
+  const READY_HINTS = {
+    link: null, // для ссылок подставляется свой текст
+    wifi: 'Отсканируй — телефон подключится к Wi-Fi',
+    card: 'Отсканируй — телефон предложит сохранить контакт'
+  };
+
+  let activeTab = 'link';
+  let lastQR = null;
+  let renderTimer = null;
+  let toastTimer = null;
+
+  function switchTab(name) {
+    activeTab = name;
+    document.querySelectorAll('.tab').forEach(t => {
+      const on = t.dataset.tab === name;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    ['link', 'wifi', 'card'].forEach(k => $('panel-' + k).classList.toggle('hidden', k !== name));
+    render();
+  }
+
+  // по спецификации Wi-Fi QR эти символы экранируются обратным слешем
+  function escWifi(s) {
+    return s.replace(/[\\;,:"]/g, '\\$1');
+  }
+
+  function wifiPayload() {
+    const ssid = $('w-ssid').value.trim();
+    if (!ssid) return '';
+    const sec = $('w-sec').value;
+    let s = 'WIFI:T:' + sec + ';S:' + escWifi(ssid) + ';';
+    if (sec !== 'nopass') s += 'P:' + escWifi($('w-pass').value) + ';';
+    if ($('w-hidden').checked) s += 'H:true;';
+    return s + ';';
+  }
+
+  function vcardPayload() {
+    const name = $('v-name').value.trim();
+    const org  = $('v-org').value.trim();
+    const tel  = $('v-tel').value.trim();
+    const mail = $('v-email').value.trim();
+    if (!name && !org && !tel && !mail) return '';
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+    if (name) {
+      lines.push('FN:' + name);
+      const parts = name.split(/\s+/);
+      const first = parts.shift();
+      const last = parts.join(' ');
+      lines.push('N:' + last + ';' + first + ';;;');
+    } else if (org) {
+      lines.push('FN:' + org); // в vCard поле FN обязательно
+    }
+    if (org) lines.push('ORG:' + org);
+    if (tel) lines.push('TEL;TYPE=CELL:' + tel);
+    if (mail) lines.push('EMAIL:' + mail);
+    lines.push('END:VCARD');
+    return lines.join('\r\n');
+  }
+
+  function payload() {
+    if (activeTab === 'wifi') return wifiPayload();
+    if (activeTab === 'card') return vcardPayload();
+    return $('link').value.trim();
+  }
+
+  function setStatus(text, isErr) {
+    note.textContent = text || '';
+    note.classList.toggle('err', !!isErr);
+  }
+
+  function render() {
+    const data = payload();
+
+    if (!data) {
+      lastQR = null;
+      $('preview').classList.add('empty');
+      $('ph').textContent = EMPTY_HINTS[activeTab];
+      setStatus('', false);
+      return;
+    }
+
+    if ($('fg').value.toLowerCase() === $('bg').value.toLowerCase()) {
+      lastQR = null;
+      $('preview').classList.add('empty');
+      $('ph').textContent = 'Цвет кода и фона совпадают';
+      setStatus('Поменяй цвет или фон — иначе QR будет невидимым.', true);
+      return;
+    }
+
+    let qr;
+    try {
+      qr = qrcode(0, $('ec').value); // 0 = версия подбирается автоматически
+      qr.addData(data);
+      qr.make();
+    } catch (e) {
+      lastQR = null;
+      $('preview').classList.add('empty');
+      $('ph').textContent = 'Слишком много данных';
+      setStatus('Текст не влезает в QR-код. Сократи его или снизь уровень коррекции.', true);
+      return;
+    }
+
+    lastQR = qr;
+    $('preview').classList.remove('empty');
+    draw(qr, parseInt($('size').value, 10));
+
+    if (activeTab === 'link' && /^https?:\/\//i.test(data)) {
+      setStatus('', false);
+    } else {
+      setStatus(READY_HINTS[activeTab] || '', false);
+    }
+  }
+
+  function draw(qr, size) {
+    const quiet = 4; // обязательная «тихая зона» по краям
+    const n = qr.getModuleCount();
+    const total = n + quiet * 2;
+    const cell = Math.floor(size / total);
+    const off = Math.floor((size - cell * total) / 2);
+    canvas.width = size;
+    canvas.height = size;
+    ctx.fillStyle = $('bg').value;
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = $('fg').value;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect(off + (c + quiet) * cell, off + (r + quiet) * cell, cell, cell);
+        }
+      }
+    }
+  }
+
+  function svgSource(qr, size) {
+    const quiet = 4;
+    const n = qr.getModuleCount();
+    const total = n + quiet * 2;
+    let path = '';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) path += 'M' + (c + quiet) + ' ' + (r + quiet) + 'h1v1h-1z';
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size +
+      '" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges">' +
+      '<rect width="' + total + '" height="' + total + '" fill="' + $('bg').value + '"/>' +
+      '<path d="' + path + '" fill="' + $('fg').value + '"/></svg>';
+  }
+
+  function toastShow(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+
+  function needQR() {
+    if (lastQR) return true;
+    toastShow('Сначала введи данные для QR-кода');
+    return false;
+  }
+
+  function downloadBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // на Android WebView ссылка-скачивание не работает —
+  // отдаём картинку родному сохранялке приложения через мост
+  function viaAndroid(name, blob) {
+    if (!window.AndroidSaver) return false;
+    const fr = new FileReader();
+    fr.onload = () => AndroidSaver.save(String(fr.result).split(',')[1] || '', name);
+    fr.readAsDataURL(blob);
+    return true;
+  }
+
+  $('btn-png').addEventListener('click', () => {
+    if (!needQR()) return;
+    canvas.toBlob(b => {
+      if (!b) { toastShow('Не удалось создать PNG'); return; }
+      if (viaAndroid('qr-code.png', b)) return;
+      downloadBlob(b, 'qr-code.png');
+      toastShow('PNG сохранён');
+    });
+  });
+
+  $('btn-svg').addEventListener('click', () => {
+    if (!needQR()) return;
+    const blob = new Blob([svgSource(lastQR, parseInt($('size').value, 10))], { type: 'image/svg+xml' });
+    if (viaAndroid('qr-code.svg', blob)) return;
+    downloadBlob(blob, 'qr-code.svg');
+    toastShow('SVG сохранён');
+  });
+
+  $('btn-copy').addEventListener('click', async () => {
+    if (!needQR()) return;
+    try {
+      const blob = await new Promise(res => canvas.toBlob(res));
+      if (!blob) { toastShow('Не удалось создать картинку'); return; }
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      toastShow('Картинка скопирована');
+    } catch (e) {
+      toastShow('Браузер не разрешил копирование — используй «Скачать PNG»');
+    }
+  });
+
+  // пароль неактуален, если сеть без защиты
+  $('w-sec').addEventListener('change', () => {
+    $('w-pass').disabled = $('w-sec').value === 'nopass';
+    render();
+  });
+
+  document.querySelectorAll('.tab').forEach(t =>
+    t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+  // живое обновление: пока печатаешь — QR перерисовывается
+  document.querySelectorAll('input, textarea, select').forEach(el => {
+    el.addEventListener('input', () => {
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(render, 160);
+    });
+    el.addEventListener('change', render);
+  });
+
+  render();
+  })();
+  </script>
+</body>
+</html>
+
+
+------------------------------------------------------------
+  ФАЙЛ 2: AndroidManifest.xml
+------------------------------------------------------------
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.qrgenerator"
+    android:versionCode="1"
+    android:versionName="1.1.0">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+  <application
+      android:label="QR Generator"
+      android:icon="@mipmap/ic_launcher"
+      android:allowBackup="false">
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
+
+
+------------------------------------------------------------
+  ФАЙЛ 3: MainActivity.java
+------------------------------------------------------------
+package com.example.qrgenerator;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
+/**
+ * QR Generator: одиночная активность с WebView.
+ * Ровно одна привилегия у интерфейса — сохранить картинку в «Загрузки».
+ * Разрешений Android у приложения нет вообще, интернет не используется.
+ */
+public class MainActivity extends Activity {
+
+    private WebView web;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(false);
+        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Saver(), "AndroidSaver");
+        web.loadUrl("file:///android_asset/index.html");
+        setContentView(web);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+
+    private class Saver {
+        @JavascriptInterface
+        public void save(String base64, String name) {
+            byte[] data;
+            try {
+                data = Base64.decode(base64, Base64.DEFAULT);
+            } catch (Exception e) {
+                toast("Ошибка данных");
+                return;
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,
+                            name.endsWith(".svg") ? "image/svg+xml" : "image/png");
+                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                            Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver()
+                            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    OutputStream os = getContentResolver().openOutputStream(uri);
+                    os.write(data);
+                    os.close();
+                    toast("Сохранено в «Загрузки»");
+                } else {
+                    File dir = new File(getExternalFilesDir(null), "QR");
+                    dir.mkdirs();
+                    FileOutputStream f = new FileOutputStream(new File(dir, name));
+                    f.write(data);
+                    f.close();
+                    toast("Сохранено: QR/" + name);
+                }
+            } catch (Exception e) {
+                toast("Ошибка сохранения");
+            }
+        }
+
+        private void toast(String t) {
+            Toast.makeText(getApplicationContext(), t, Toast.LENGTH_SHORT).show();
+        }
+    }
+}
+
+
+------------------------------------------------------------
+  ФАЙЛ 4: neutralino.config.json
+------------------------------------------------------------
+{
+  "applicationId": "com.example.qrgenerator",
+  "version": "1.1.0",
+  "defaultMode": "window",
+  "port": 0,
+  "documentRoot": "/resources/",
+  "url": "/index.html",
+  "enableServer": true,
+  "enableNativeAPI": false,
+  "enableExtensions": false,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": false,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [],
+  "modes": {
+    "window": {
+      "title": "QR Generator",
+      "icon": "/icons/appIcon.png",
+      "width": 540,
+      "height": 860,
+      "minWidth": 400,
+      "minHeight": 560,
+      "resizable": true,
+      "fullScreen": false,
+      "alwaysOnTop": false,
+      "borderless": false,
+      "maximize": false,
+      "hidden": false,
+      "enableInspector": false,
+      "exitProcessOnClose": true
+    }
+  }
+}

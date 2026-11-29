@@ -1,0 +1,42 @@
+# QR Generator v1.1.0
+
+QR code generator: links & text, Wi-Fi, contact cards.
+Works fully offline. Open source under MIT.
+
+## Features
+
+- **Link or text** — the QR code redraws live while you type
+- **Wi-Fi** — phones join your network by scanning, no password typing
+- **Contact card** — name, phone, email saved with one scan (vCard)
+- Colors for code and background, size up to 2048 px, error correction L/M/Q/H
+- Export to **PNG** and **SVG**, copy image to clipboard
+
+## Downloads
+
+| File | Platform |
+|------|----------|
+| `QRGenerator-Windows-x64.zip` | Windows 64-bit — unpack and run `QRGenerator.exe` |
+| `QRGenerator-Windows-x64.7z` | Windows 64-bit — same, smaller archive |
+| `QRGenerator-Windows-x64.rar` | Windows 64-bit — same, RAR format |
+| `QRGenerator-Android.apk` | Android 7.0+ — open on your phone and install |
+| `QRGenerator-Source.zip` | Source code in one archive |
+| `QRGenerator-FULL.rar` | Everything in one: APK + sources + assets |
+| Web version | Any browser — GitHub Pages in this repo |
+
+## Installation
+
+- **Windows:** unpack → run `QRGenerator.exe`. SmartScreen may warn
+  about an "unknown publisher" — click "More info" → "Run anyway"
+  (standard for open-source apps without a paid certificate).
+- **Android:** open the APK → allow installation → done.
+
+The UI is in Russian. Quick translation: Ссылка = Link ·
+Визитка = Contact card · Скачать PNG = Save PNG · Копировать = Copy.
+
+## License
+
+MIT — use, modify and share freely.
+
+---
+
+(By MaksimFurryBoy + GLM 5.3 Flash)

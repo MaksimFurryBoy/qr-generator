@@ -1,0 +1,6 @@
+# служебные файлы окна Neutralino (создаются при запуске exe)
+app/.tmp/
+
+# системный мусор
+Thumbs.db
+desktop.ini
