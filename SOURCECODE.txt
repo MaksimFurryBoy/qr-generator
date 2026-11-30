@@ -1,20 +1,22 @@
 ------------------------------------------------------------
   ============================================================
   QR GENERATOR — ПОЛНЫЙ ИСХОДНЫЙ КОД
-  Версия 1.1.0 · автор: MaksimFurryBoy · лицензия MIT
+  Версия 1.2.0 · автор: MaksimFurryBoy · лицензия MIT
 ============================================================
 
   Состав:
-  index.html             — всё приложение (браузер / Windows / Android)
-  AndroidManifest.xml    — манифест APK (имя пакета обезличено)
-  MainActivity.java      — WebView-обёртка для Android
+  index.html             — веб-версия (браузер / GitHub Pages)
+  AndroidManifest.xml    — манифест APK
+  MainActivity.java      — Android-приложение (нативный Java-интерфейс)
   neutralino.config.json — настройки окна для Windows-exe
+  QRGenerator.py         — десктопная версия на Python, одиночный файл
+                         (внутри QR-движок qrcodegen, (c) Nayuki, MIT)
 
 ------------------------------------------------------------
 
 
 ------------------------------------------------------------
-  ФАЙЛ 1: index.html
+  ФАЙЛ 1: index.html (веб-версия)
 ------------------------------------------------------------
 <!DOCTYPE html>
 <!-- QR Generator · лицензия MIT · правь код свободно -->
@@ -446,7 +448,7 @@
 
 
 ------------------------------------------------------------
-  ФАЙЛ 2: AndroidManifest.xml
+  ФАЙЛ 2: AndroidManifest.xml (APK)
 ------------------------------------------------------------
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -473,7 +475,7 @@
 
 
 ------------------------------------------------------------
-  ФАЙЛ 3: MainActivity.java
+  ФАЙЛ 3: MainActivity.java (Android, нативный Java-интерфейс)
 ------------------------------------------------------------
 package com.example.qrgenerator;
 
@@ -806,7 +808,7 @@ public class MainActivity extends Activity {
 
 
 ------------------------------------------------------------
-  ФАЙЛ 4: neutralino.config.json
+  ФАЙЛ 4: neutralino.config.json (Windows-exe)
 ------------------------------------------------------------
 {
   "applicationId": "com.example.qrgenerator",
@@ -843,3 +845,9 @@ public class MainActivity extends Activity {
     }
   }
 }
+
+
+------------------------------------------------------------
+  ФАЙЛ 5: QRGenerator.py (десктопная версия на Python, движок внутри)
+------------------------------------------------------------
+undefined
