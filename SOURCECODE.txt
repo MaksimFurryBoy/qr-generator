@@ -451,8 +451,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.qrgenerator"
-    android:versionCode="2"
-    android:versionName="1.1.1">
+    android:versionCode="3"
+    android:versionName="1.2.0">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
   <application
       android:label="QR Generator"
@@ -477,157 +477,330 @@
 ------------------------------------------------------------
 package com.example.qrgenerator;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ContentValues;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * QR Generator: одна активность с WebView.
- * Правило сборки: приложение не должно молча падать.
- * Любой сбой выводится на экран текстом, чтобы можно было
- * понять причину без logcat.
+ * QR Generator — нативное приложение без WebView.
+ * Весь интерфейс построен кодом, QR рисуется библиотекой
+ * ZXing (Apache 2.0) и показывается как обычная картинка.
+ * Любая ошибка выводится текстом на экран, а не крэшем.
  */
 public class MainActivity extends Activity {
 
-    private WebView web;
+    private Spinner mode;
+    private EditText f1, f2, f3, f4;
+    private TextView l1, l2, l3, l4, status;
+    private ImageView qrView;
+    private Bitmap lastQr;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // перехватываем крэш: показываем причину на экране,
-        // затем отдаём системе стандартное поведение
         final Thread.UncaughtExceptionHandler systemHandler =
                 Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override
             public void uncaughtException(Thread t, Throwable e) {
-                showError("Крэш: " + e.getClass().getSimpleName() + "\n"
-                        + String.valueOf(e.getMessage()));
-                if (systemHandler != null) {
-                    systemHandler.uncaughtException(t, e);
-                }
+                try {
+                    showScreen("Крэш: " + e.getClass().getSimpleName() + "\n"
+                            + String.valueOf(e.getMessage()));
+                } catch (Throwable ignored) { }
+                if (systemHandler != null) systemHandler.uncaughtException(t, e);
             }
         });
-
         try {
-            initWebView();
+            buildUi();
         } catch (Throwable e) {
-            showError("WebView не запустился: " + e.getClass().getSimpleName()
-                    + "\n" + String.valueOf(e.getMessage())
-                    + "\n\nПроверь: включено ли приложение Android System WebView.");
+            showScreen("Ошибка интерфейса: " + e.getClass().getSimpleName() + "\n"
+                    + String.valueOf(e.getMessage()));
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private void initWebView() {
-        web = new WebView(this);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
-        s.setAllowContentAccess(false);
-        // страница — локальный доверенный ассет, разрешаем ей же
-        // читать соседние файлы (нужно на части прошивок)
-        s.setAllowFileAccessFromFileURLs(true);
-        s.setAllowUniversalAccessFromFileURLs(true);
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onReceivedError(WebView view, WebResourceRequest request,
-                                        WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    showError("Страница не загрузилась: "
-                            + String.valueOf(error.getDescription()));
-                }
-            }
-        });
-        web.addJavascriptInterface(new Saver(), "AndroidSaver");
-        web.loadUrl("file:///android_asset/index.html");
-        setContentView(web);
+    private EditText addField(LinearLayout box, String label) {
+        TextView l = new TextView(this);
+        l.setText(label);
+        box.addView(l);
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        box.addView(e);
+        return e;
     }
 
-    private void showError(final String text) {
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
+        scroll.addView(box);
+
+        TextView title = new TextView(this);
+        title.setText("QR Generator");
+        title.setTextSize(22);
+        box.addView(title);
+        box.addView(new TextView(this));
+
+        mode = new Spinner(this);
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item,
+                new String[] { "Ссылка / текст", "Wi-Fi", "Визитка" });
+        mode.setAdapter(ad);
+        box.addView(mode);
+
+        l1 = new TextView(this); f1 = new EditText(this); f1.setSingleLine(true);
+        l2 = new TextView(this); f2 = new EditText(this); f2.setSingleLine(true);
+        l3 = new TextView(this); f3 = new EditText(this); f3.setSingleLine(true);
+        l4 = new TextView(this); f4 = new EditText(this); f4.setSingleLine(true);
+        View[] rows = { l1, f1, l2, f2, l3, f3, l4, f4 };
+        for (View v : rows) box.addView(v);
+
+        Button gen = new Button(this);
+        gen.setText("Создать QR-код");
+        gen.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { makeQr(); }
+        });
+        box.addView(gen);
+
+        qrView = new ImageView(this);
+        LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (int) (280 * getResources().getDisplayMetrics().density));
+        qrView.setLayoutParams(qp);
+        qrView.setAdjustViewBounds(true);
+        box.addView(qrView);
+
+        Button save = new Button(this);
+        save.setText("Сохранить PNG в «Загрузки»");
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { savePng(); }
+        });
+        box.addView(save);
+
+        status = new TextView(this);
+        status.setText("Введи данные и нажми «Создать QR-код»");
+        box.addView(status);
+
+        applyMode(0);
+        mode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                applyMode(pos);
+            }
+            @Override public void onNothingSelected(AdapterView<?> p) { }
+        });
+
+        setContentView(scroll);
+    }
+
+    private void applyMode(int pos) {
+        if (pos == 0) { // ссылка / текст
+            l1.setText("Ссылка или текст");
+            show(f1, l1, true); show(f2, l2, false); show(f3, l3, false); show(f4, l4, false);
+            f1.setHint("https://example.com");
+        } else if (pos == 1) { // wi-fi
+            l1.setText("Имя сети (SSID)");
+            l2.setText("Пароль");
+            show(f1, l1, true); show(f2, l2, true); show(f3, l3, false); show(f4, l4, false);
+            f1.setHint("Home_WiFi");
+            f2.setHint("Пароль от сети");
+        } else { // визитка
+            l1.setText("Имя и фамилия");
+            l2.setText("Телефон");
+            l3.setText("Email");
+            l4.setText("Организация");
+            show(f1, l1, true); show(f2, l2, true); show(f3, l3, true); show(f4, l4, true);
+            f1.setHint("Иван Петров");
+            f2.setHint("+7 900 000-00-00");
+            f3.setHint("name@example.com");
+            f4.setHint("ООО «Пример»");
+        }
+    }
+
+    private void show(View f, View l, boolean on) {
+        f.setVisibility(on ? View.VISIBLE : View.GONE);
+        l.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    private String payload() {
+        int pos = mode.getSelectedItemPosition();
+        if (pos == 1) {
+            String ssid = f1.getText().toString().trim();
+            if (ssid.length() == 0) return "";
+            String pass = f2.getText().toString();
+            String sec = pass.length() == 0 ? "nopass" : "WPA";
+            String s = "WIFI:T:" + sec + ";S:" + escWifi(ssid) + ";";
+            if (sec.equals("WPA")) s += "P:" + escWifi(pass) + ";";
+            return s + ";";
+        }
+        if (pos == 2) {
+            String name = f1.getText().toString().trim();
+            String tel  = f2.getText().toString().trim();
+            String mail = f3.getText().toString().trim();
+            String org  = f4.getText().toString().trim();
+            if (name.length() + tel.length() + mail.length() + org.length() == 0) return "";
+            java.util.ArrayList<String> lines = new java.util.ArrayList<>();
+            lines.add("BEGIN:VCARD");
+            lines.add("VERSION:3.0");
+            if (name.length() > 0) {
+                lines.add("FN:" + name);
+                String[] parts = name.split("\\s+");
+                String first = parts[0];
+                StringBuilder rest = new StringBuilder();
+                for (int i = 1; i < parts.length; i++) {
+                    if (rest.length() > 0) rest.append(' ');
+                    rest.append(parts[i]);
+                }
+                lines.add("N:" + rest + ";" + first + ";;;");
+            } else if (org.length() > 0) {
+                lines.add("FN:" + org);
+            }
+            if (org.length() > 0) lines.add("ORG:" + org);
+            if (tel.length() > 0) lines.add("TEL;TYPE=CELL:" + tel);
+            if (mail.length() > 0) lines.add("EMAIL:" + mail);
+            lines.add("END:VCARD");
+            StringBuilder sb = new StringBuilder();
+            for (String line : lines) sb.append(line).append("\r\n");
+            return sb.toString();
+        }
+        return f1.getText().toString().trim();
+    }
+
+    private static String escWifi(String s) {
+        return s.replace("\\", "\\\\").replace(";", "\\;")
+                .replace(",", "\\,").replace(":", "\\:").replace("\"", "\\\"");
+    }
+
+    private void makeQr() {
+        try {
+            final String data = payload();
+            if (data.length() == 0) {
+                status.setText("Сначала заполни поля выше");
+                return;
+            }
+            status.setText("Создаю...");
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Map<EncodeHintType, Object> hints =
+                                new HashMap<EncodeHintType, Object>();
+                        hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+                        final BitMatrix m = new QRCodeWriter()
+                                .encode(data, BarcodeFormat.QR_CODE, 800, 800, hints);
+                        int w = m.getWidth(), h = m.getHeight();
+                        int[] px = new int[w * h];
+                        for (int y = 0; y < h; y++) {
+                            for (int x = 0; x < w; x++) {
+                                px[y * w + x] = m.get(x, y)
+                                        ? 0xFF111111 : 0xFFFFFFFF;
+                            }
+                        }
+                        Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                        bm.setPixels(px, 0, w, 0, 0, w, h);
+                        lastQr = bm;
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                qrView.setImageBitmap(lastQr);
+                                status.setText("Готово — можно сохранять или показать с экрана");
+                            }
+                        });
+                    } catch (final Throwable e) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                status.setText("Ошибка: " + e.getMessage());
+                            }
+                        });
+                    }
+                }
+            }).start();
+        } catch (Throwable e) {
+            status.setText("Ошибка: " + e.getMessage());
+        }
+    }
+
+    private void savePng() {
+        try {
+            if (lastQr == null) {
+                toast("Сначала создай QR-код");
+                return;
+            }
+            String name = "qr-code.png";
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            lastQr.compress(Bitmap.CompressFormat.PNG, 100, buf);
+            byte[] data = buf.toByteArray();
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver()
+                        .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                OutputStream os = getContentResolver().openOutputStream(uri);
+                os.write(data);
+                os.close();
+                toast("Сохранено в «Загрузки»");
+            } else {
+                File d = new File(getExternalFilesDir(null), "QR");
+                d.mkdirs();
+                FileOutputStream f = new FileOutputStream(new File(d, name));
+                f.write(data);
+                f.close();
+                toast("Сохранено: QR/" + name);
+            }
+        } catch (Throwable e) {
+            toast("Ошибка сохранения");
+        }
+    }
+
+    private void showScreen(final String text) {
         try {
             runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    FrameLayout box = new FrameLayout(MainActivity.this);
+                @Override public void run() {
                     TextView tv = new TextView(MainActivity.this);
                     tv.setText("QR Generator\n\n" + text);
                     tv.setTextSize(14);
                     tv.setPadding(48, 96, 48, 48);
-                    box.addView(tv);
-                    setContentView(box);
+                    setContentView(tv);
                 }
             });
         } catch (Throwable ignored) { }
     }
 
-    @Override
-    public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
-    }
-
-    private class Saver {
-        @JavascriptInterface
-        public void save(String base64, String name) {
-            byte[] data;
-            try {
-                data = Base64.decode(base64, Base64.DEFAULT);
-            } catch (Exception e) {
-                toast("Ошибка данных");
-                return;
-            }
-            try {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    ContentValues cv = new ContentValues();
-                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
-                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,
-                            name.endsWith(".svg") ? "image/svg+xml" : "image/png");
-                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
-                            Environment.DIRECTORY_DOWNLOADS);
-                    Uri uri = getContentResolver()
-                            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
-                    OutputStream os = getContentResolver().openOutputStream(uri);
-                    os.write(data);
-                    os.close();
-                    toast("Сохранено в «Загрузки»");
-                } else {
-                    File dir = new File(getExternalFilesDir(null), "QR");
-                    dir.mkdirs();
-                    FileOutputStream f = new FileOutputStream(new File(dir, name));
-                    f.write(data);
-                    f.close();
-                    toast("Сохранено: QR/" + name);
-                }
-            } catch (Exception e) {
-                toast("Ошибка сохранения");
-            }
-        }
-
-        private void toast(String t) {
-            Toast.makeText(getApplicationContext(), t, Toast.LENGTH_SHORT).show();
-        }
+    private void toast(String t) {
+        Toast.makeText(getApplicationContext(), t, Toast.LENGTH_SHORT).show();
     }
 }
 
