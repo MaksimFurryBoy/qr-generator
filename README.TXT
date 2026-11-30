@@ -3,6 +3,15 @@
   QR codes for links, Wi-Fi networks and contact cards
   Author: MaksimFurryBoy · MIT license 
 ==========================================================
+
+QUICK LAUNCH (WINDOWS)
+----------------------
+Unpack the archive and double-click index.html — it works
+immediately in your browser, no installation required.
+Prefer an app window? Run QRGenerator.exe — and keep the
+whole folder together (it reads files from the resources
+folder next to it).
+
 (Honestly, my first repository is on GitHub. It's complete crap, but I'm happy and want to show people my crap creation.)
 
 WHAT IT IS
