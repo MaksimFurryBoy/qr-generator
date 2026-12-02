@@ -26,10 +26,22 @@ INSTALL
 -------
 Windows:  run app\QRGenerator.exe (or unpack an archive
           from the Releases section)
+Java:     run QRGenerator.jar via QRGenerator.bat —
+          redesigned desktop interface (Java 11+)
+Python:   python QRGenerator.py — single file, QR engine
+          built in (Python 3.8+)
 Android:  install QRGenerator-Android.apk (Android 7.0+)
 Browser:  open index.html — works on any system
 
 No internet connection required in any variant.
+
+FEATURES
+--------
+- The QR code redraws as you type
+- PNG and SVG export, copy to clipboard
+- Error correction level L/M/Q/H (M is a good default)
+- Wi-Fi mode escapes special characters per the spec
+- Card mode produces a vCard 3.0 contact
 
 HOW TO USE
 ----------
@@ -53,9 +65,12 @@ Changing the UI?        All the code lives in index.html — open it
 
 STRUCTURE
 ---------
-index.html              — the app itself (interface and logic)
+index.html              — web version (interface and logic)
 lib/qrcode.min.js       — QR engine, (c) Kazuhiko Arase, MIT
 app/                    — Windows build (exe + resources)
+QRGenerator.jar         — Java desktop build (Swing + ZXing, Apache 2.0)
+QRGenerator.bat         — launcher for the jar (finds Java for you)
+QRGenerator.py          — Python desktop build (single file, engine inside)
 QRGenerator-Android.apk — Android build
 SOURCECODE.txt          — the full source code in one file
 
@@ -64,3 +79,5 @@ LICENSE
 MIT: use, modify and share freely — including commercial projects.
 Full text in the LICENSE file.
 Author: MaksimFurryBoy.
+QR engines: qrcode-generator by Kazuhiko Arase (MIT),
+ZXing by the ZXing project (Apache 2.0).
